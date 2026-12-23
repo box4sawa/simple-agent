@@ -42,7 +42,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2)): AppConfig {
     telegramBotToken,
     telegramChatId,
     llmApiKey: process.env.LLM_API_KEY?.trim() || undefined,
-    llmBaseUrl: process.env.LLM_BASE_URL?.trim() || 'https://models.inference.ai.azure.com',
+    llmBaseUrl: process.env.LLM_BASE_URL?.trim() || 'https://api.openai.com/v1',
     llmModel: process.env.LLM_MODEL?.trim() || 'gpt-4o-mini',
     instructionsPath: path.resolve(process.env.INSTRUCTIONS_PATH?.trim() || 'instructions.md'),
     dbPath: path.resolve(process.env.DB_PATH?.trim() || 'data/jobs.db'),
