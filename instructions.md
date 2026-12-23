@@ -32,7 +32,7 @@ exclude_keywords:
 ## Профиль кандидата (для оценки совпадения)
 - **Опыт:** 8+ лет в QA Automation, Performance Engineering и управлении качеством (Staff QA Engineer / QA Lead, Senior QA Automation Engineer).
 - **Основной стек:** TypeScript, Playwright, Java, Selenium, Cucumber BDD, RestAssured, API testing (REST, SOAP), event-driven testing (RabbitMQ).
-- **Performance:** K6, Grafana.
+- **Performance:** K6.
 - **CI/CD и облако:** Azure, Azure Pipelines, GitHub Actions, Jenkins, Docker, AWS.
 - **Домены и лидерство:** eCommerce (SAP Hybris), Healthcare, построение фреймворков с нуля, миграция legacy-тестов (в т.ч. с GenAI), release & upgrade testing, стратегия качества и менторинг команды.
 
