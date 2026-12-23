@@ -1,0 +1,23 @@
+{
+  "name": "simple-job-agent",
+  "version": "1.0.0",
+  "description": "Simple TypeScript agent for monitoring QA jobs in Krakow on justjoin.it and nofluffjobs.com",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "dev": "DRY_RUN=true tsx src/index.ts",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.13.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  }
+}
