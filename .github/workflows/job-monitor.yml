@@ -2,8 +2,8 @@ name: Job Monitor Agent
 
 on:
   schedule:
-    # 10:00 and 18:00 CET (UTC+1; in summer CEST it will be 11:00 and 19:00)
-    - cron: '0 9,17 * * *'
+    # Every 30 minutes
+    - cron: '*/30 * * * *'
   workflow_dispatch:
     inputs:
       seed_mode:
