@@ -2,12 +2,17 @@ name: Job Monitor Agent
 
 on:
   schedule:
-    # Every 30 minutes
-    - cron: '*/30 * * * *'
+    # Every 30 minutes at off-peak minutes to avoid GitHub Actions :00/:30 queue congestion
+    - cron: '13,43 * * * *'
   workflow_dispatch:
     inputs:
       seed_mode:
         description: 'Save current jobs to SQLite without sending Telegram messages'
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: 'Run without sending Telegram messages (prints messages to logs)'
         required: false
         default: false
         type: boolean
@@ -16,16 +21,19 @@ permissions:
   contents: write
 
 concurrency:
-  group: job-monitor-state
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   monitor:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -41,16 +49,19 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-          SEED_MODE: ${{ github.event.inputs.seed_mode || 'false' }}
+          SEED_MODE: ${{ inputs.seed_mode || false }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
         run: npm start
 
       - name: Commit updated SQLite memory
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/jobs.db
           if ! git diff --cached --quiet; then
             git commit -m "chore(db): update seen jobs [skip ci]"
+            git pull --rebase --autostash origin "${{ github.ref_name }}"
             git push
           else
             echo "No SQLite changes to commit."
