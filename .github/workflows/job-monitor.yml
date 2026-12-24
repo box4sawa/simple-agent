@@ -2,14 +2,14 @@ name: Job Monitor Agent
 
 on:
   schedule:
-    # 09:00 and 18:00 CET (UTC+1; in summer CEST it will be 10:00 and 19:00)
-    - cron: '0 8,17 * * *'
+    # 10:00 and 18:00 CET (UTC+1; in summer CEST it will be 11:00 and 19:00)
+    - cron: '0 9,17 * * *'
   workflow_dispatch:
     inputs:
       seed_mode:
         description: 'Save current jobs to SQLite without sending Telegram messages'
         required: false
-        default: 'false'
+        default: false
         type: boolean
 
 permissions:
