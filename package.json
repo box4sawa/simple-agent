@@ -1,7 +1,7 @@
 {
   "name": "simple-job-agent",
   "version": "1.0.0",
-  "description": "Simple TypeScript agent for monitoring QA jobs in Krakow on justjoin.it and nofluffjobs.com",
+  "description": "Simple TypeScript agent for monitoring QA jobs in Krakow on justjoin.it, nofluffjobs.com and linkedin.com",
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts",

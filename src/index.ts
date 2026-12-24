@@ -5,26 +5,26 @@ import { JobRepository } from './db/repository.js';
 import { loadInstructions } from './instructions.js';
 import { formatJobTelegramMessage, sendTelegramMessage, sleep } from './notify/telegram.js';
 import { fetchJustJoinJobs } from './scrapers/justjoin.js';
+import { fetchLinkedInJobs } from './scrapers/linkedin.js';
 import { fetchNoFluffJobs } from './scrapers/nofluffjobs.js';
-import type { JobPosting, ScraperResult } from './scrapers/types.js';
+import type { JobPosting, JobSource, ScraperResult } from './scrapers/types.js';
 
 async function collectAllJobs(): Promise<ScraperResult[]> {
-  const tasks: Array<Promise<ScraperResult>> = [
-    fetchJustJoinJobs()
-      .then((jobs): ScraperResult => ({ source: 'justjoin', jobs }))
-      .catch((err): ScraperResult => ({
-        source: 'justjoin',
-        jobs: [],
-        error: err instanceof Error ? err.message : String(err),
-      })),
-    fetchNoFluffJobs()
-      .then((jobs): ScraperResult => ({ source: 'nofluffjobs', jobs }))
-      .catch((err): ScraperResult => ({
-        source: 'nofluffjobs',
-        jobs: [],
-        error: err instanceof Error ? err.message : String(err),
-      })),
+  const scrapers: Array<{ source: JobSource; fetch: () => Promise<JobPosting[]> }> = [
+    { source: 'justjoin', fetch: fetchJustJoinJobs },
+    { source: 'nofluffjobs', fetch: fetchNoFluffJobs },
+    { source: 'linkedin', fetch: fetchLinkedInJobs },
   ];
+
+  const tasks = scrapers.map(({ source, fetch }) =>
+    fetch()
+      .then((jobs): ScraperResult => ({ source, jobs }))
+      .catch((err): ScraperResult => ({
+        source,
+        jobs: [],
+        error: err instanceof Error ? err.message : String(err),
+      }))
+  );
 
   return Promise.all(tasks);
 }

@@ -1,4 +1,4 @@
-export type JobSource = 'justjoin' | 'nofluffjobs';
+export type JobSource = 'justjoin' | 'nofluffjobs' | 'linkedin';
 
 export interface JobPosting {
   id: string;

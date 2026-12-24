@@ -7,6 +7,7 @@ import { parseInstructionsMarkdown } from '../src/instructions.js';
 import { escapeHtml, formatJobTelegramMessage } from '../src/notify/telegram.js';
 import { extractJustJoinOffersFromHtml } from '../src/scrapers/justjoin.js';
 import { mapNfjPosting } from '../src/scrapers/nofluffjobs.js';
+import { extractLinkedInJobsFromHtml } from '../src/scrapers/linkedin.js';
 import type { JobPosting } from '../src/scrapers/types.js';
 
 test('parseInstructionsMarkdown parses frontmatter lists and flags', () => {
@@ -141,4 +142,32 @@ test('extractJustJoinOffersFromHtml and mapNfjPosting parse payloads', () => {
   });
   assert.equal(nfjJob.id, 'nofluffjobs:qa-gft-1');
   assert.deepEqual(nfjJob.tags, ['Java', 'Selenium']);
+});
+
+test('extractLinkedInJobsFromHtml parses search cards and normalizes location', () => {
+  const html = `
+<div class="base-card job-search-card" data-entity-urn="urn:li:jobPosting:111"><h3 class="base-search-card__title">
+  QA Lead &amp; SDET
+</h3><h4 class="base-search-card__subtitle"><a href="https://www.linkedin.com/company/acme">Acme &amp; Co</a></h4>
+<span class="job-search-card__location">
+  Cracow, Małopolskie, Poland
+</span><time datetime="2026-12-23">1 day ago</time></div>
+<div class="base-card job-search-card" data-entity-urn="urn:li:jobPosting:111"><h3 class="base-search-card__title">Duplicate</h3></div>
+<div class="base-card job-search-card" data-entity-urn="urn:li:jobPosting:222"><h3 class="base-search-card__title">Principal QA</h3></div>`;
+
+  const jobs = extractLinkedInJobsFromHtml(html);
+  assert.equal(jobs.length, 2);
+  assert.deepEqual(
+    { id: jobs[0]?.id, title: jobs[0]?.title, company: jobs[0]?.company, location: jobs[0]?.location, publishedAt: jobs[0]?.publishedAt },
+    {
+      id: 'linkedin:111',
+      title: 'QA Lead & SDET',
+      company: 'Acme & Co',
+      location: 'Kraków, Małopolskie, Poland',
+      publishedAt: '2026-12-23',
+    }
+  );
+  assert.equal(jobs[0]?.url, 'https://www.linkedin.com/jobs/view/111');
+  assert.equal(jobs[1]?.company, 'Unknown');
+  assert.equal(jobs[1]?.location, 'Kraków');
 });

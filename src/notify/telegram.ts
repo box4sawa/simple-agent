@@ -1,4 +1,10 @@
-import type { JobPosting } from '../scrapers/types.js';
+import type { JobPosting, JobSource } from '../scrapers/types.js';
+
+const SOURCE_LABELS: Record<JobSource, string> = {
+  justjoin: 'JustJoin.it',
+  nofluffjobs: 'NoFluffJobs',
+  linkedin: 'LinkedIn',
+};
 
 export function escapeHtml(text: string): string {
   return text
@@ -8,7 +14,7 @@ export function escapeHtml(text: string): string {
 }
 
 export function formatJobTelegramMessage(job: JobPosting, reason?: string): string {
-  const sourceLabel = job.source === 'justjoin' ? 'JustJoin.it' : 'NoFluffJobs';
+  const sourceLabel = SOURCE_LABELS[job.source];
   const lines = [
     `<b>${escapeHtml(job.title)}</b>`,
     `🏢 ${escapeHtml(job.company)} · 📍 ${escapeHtml(job.location)}${
