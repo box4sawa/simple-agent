@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { evaluateJobDeterministic } from '../src/agent/filter.js';
+import { evaluateJobDeterministic, evaluateJobs } from '../src/agent/filter.js';
 import { openDatabase } from '../src/db/client.js';
 import { JobRepository } from '../src/db/repository.js';
 import { parseInstructionsMarkdown } from '../src/instructions.js';
@@ -92,6 +92,49 @@ exclude_keywords:
   assert.equal(evaluateJobDeterministic(internJob, instructions).isRelevant, false);
   assert.equal(evaluateJobDeterministic(wrongCityJob, instructions).isRelevant, false);
   assert.equal(evaluateJobDeterministic(wrongRoleJob, instructions).isRelevant, false);
+});
+
+test('evaluateJobs sends LLM requests in batches of 20', async () => {
+  const instructions = parseInstructionsMarkdown(`---
+roles:
+  - QA
+locations:
+  - Krakow
+---`);
+  const jobs: JobPosting[] = Array.from({ length: 45 }, (_, i) => ({
+    id: `nfj:${i}`,
+    source: 'nofluffjobs',
+    title: 'QA Engineer',
+    company: 'Acme',
+    location: 'Kraków',
+    url: `https://nofluffjobs.com/pl/job/${i}`,
+    tags: ['QA'],
+  }));
+
+  const originalFetch = globalThis.fetch;
+  const batchSizes: number[] = [];
+  globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+    const payload = JSON.parse(String(init?.body)) as { messages: Array<{ content: string }> };
+    const sent = (JSON.parse(payload.messages[1]!.content) as { jobs: Array<{ id: string }> }).jobs;
+    batchSizes.push(sent.length);
+    const results = sent.map((j) => ({ id: j.id, relevant: true, reason: 'ok' }));
+    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ results }) } }] }), {
+      status: 200,
+    });
+  }) as typeof fetch;
+
+  try {
+    const evaluated = await evaluateJobs(jobs, instructions, {
+      llmApiKey: 'test-key',
+      llmBaseUrl: 'https://llm.example/v1',
+      llmModel: 'test-model',
+    });
+    assert.deepEqual(batchSizes, [20, 20, 5]);
+    assert.equal(evaluated.length, 45);
+    assert.ok(evaluated.every((e) => e.isRelevant && e.reason === 'ok'));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('formatJobTelegramMessage escapes HTML special characters', () => {

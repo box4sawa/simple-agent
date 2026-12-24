@@ -77,17 +77,13 @@ interface LlmBatchResponse {
   }>;
 }
 
-export async function evaluateJobs(
+const LLM_BATCH_SIZE = 20;
+
+async function evaluateBatchWithLlm(
   jobs: JobPosting[],
   instructions: AgentInstructions,
   config: Pick<AppConfig, 'llmApiKey' | 'llmBaseUrl' | 'llmModel'>
 ): Promise<EvaluatedJob[]> {
-  if (jobs.length === 0) return [];
-
-  if (!config.llmApiKey) {
-    return jobs.map((job) => evaluateJobDeterministic(job, instructions));
-  }
-
   try {
     const payloadJobs = jobs.map((j) => ({
       id: j.id,
@@ -157,8 +153,27 @@ export async function evaluateJobs(
     });
   } catch (error) {
     console.warn(
-      `[filter] LLM evaluation failed (${error instanceof Error ? error.message : String(error)}), falling back to deterministic rules.`
+      `[filter] LLM evaluation failed for batch of ${jobs.length} (${error instanceof Error ? error.message : String(error)}), falling back to deterministic rules.`
     );
     return jobs.map((job) => evaluateJobDeterministic(job, instructions));
   }
+}
+
+export async function evaluateJobs(
+  jobs: JobPosting[],
+  instructions: AgentInstructions,
+  config: Pick<AppConfig, 'llmApiKey' | 'llmBaseUrl' | 'llmModel'>
+): Promise<EvaluatedJob[]> {
+  if (jobs.length === 0) return [];
+
+  if (!config.llmApiKey) {
+    return jobs.map((job) => evaluateJobDeterministic(job, instructions));
+  }
+
+  const results: EvaluatedJob[] = [];
+  for (let i = 0; i < jobs.length; i += LLM_BATCH_SIZE) {
+    const batch = jobs.slice(i, i + LLM_BATCH_SIZE);
+    results.push(...(await evaluateBatchWithLlm(batch, instructions, config)));
+  }
+  return results;
 }
